@@ -11,6 +11,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -238,6 +239,50 @@ class ClampTests(unittest.TestCase):
 
     def test_never_goes_below_the_minimum(self) -> None:
         self.assertEqual(freeze_watch.clamp_window_size(640, 480), (720, 540))
+
+
+@unittest.skipUnless(HAS_DISPLAY, "no display available")
+class DashboardOrderTests(unittest.TestCase):
+    def test_processes_follow_the_pulse_and_containers_and_events_span_the_page(self) -> None:
+        Gtk.init()
+        app = freeze_watch.FreezeWatch(start_hidden=True)
+        # A real ApplicationWindow needs a registered application, which would
+        # reach the dashboard already running in the developer's session.
+        with mock.patch.object(
+            freeze_watch.Gtk, "ApplicationWindow", lambda application, **kwargs: Gtk.Window(**kwargs)
+        ):
+            app._build_window()
+        try:
+            app._append_container_row({"container": "worker"})
+            app._append_event_row(LONG_EVENT)
+            for processes in (app.cpu_process_list, app.memory_process_list):
+                app._populate_process_list(processes, "worker 1.0 2.0")
+            content = app.scroll.get_child().get_child()
+            height = content.measure(Gtk.Orientation.VERTICAL, 1000)[1]
+            content.measure(Gtk.Orientation.HORIZONTAL, -1)
+            content.allocate(1000, height, -1, None)
+
+            def bounds(widget):
+                found, rect = widget.compute_bounds(content)
+                self.assertTrue(found)
+                return rect
+
+            pulse = bounds(app.temperature_cards["負載"][2])
+            cpu, memory, containers, events = (
+                bounds(widget) for widget in (
+                    app.cpu_process_list, app.memory_process_list, app.container_list, app.event_list
+                )
+            )
+            self.assertGreater(cpu.get_y(), pulse.get_y() + pulse.get_height())
+            self.assertEqual(cpu.get_y(), memory.get_y())
+            self.assertGreater(containers.get_y(), cpu.get_y() + cpu.get_height())
+            self.assertGreater(events.get_y(), containers.get_y() + containers.get_height())
+            full_width = bounds(app.ribbon).get_width()
+            self.assertGreater(full_width, 900)
+            self.assertEqual(containers.get_width(), full_width)
+            self.assertEqual(events.get_width(), full_width)
+        finally:
+            app.window.destroy()
 
 
 @unittest.skipUnless(HAS_DISPLAY, "no display available")

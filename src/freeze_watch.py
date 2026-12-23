@@ -1539,25 +1539,6 @@ class FreezeWatch(Gtk.Application):
             system_grid.attach(card, column, 0, 1, 1)
         content.append(system_grid)
 
-        split = Gtk.Grid(column_spacing=18, row_spacing=12)
-        split.set_column_homogeneous(True)
-        left_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        left_column.append(self._label("容器狀態", "section-title"))
-        self.container_list = Gtk.ListBox()
-        self.container_list.add_css_class("data-list")
-        self.container_list.set_selection_mode(Gtk.SelectionMode.NONE)
-        left_column.append(self.container_list)
-        split.attach(left_column, 0, 0, 1, 1)
-
-        right_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        right_column.append(self._label("最近事件", "section-title"))
-        self.event_list = Gtk.ListBox()
-        self.event_list.add_css_class("data-list")
-        self.event_list.set_selection_mode(Gtk.SelectionMode.NONE)
-        right_column.append(self.event_list)
-        split.attach(right_column, 1, 0, 1, 1)
-        content.append(split)
-
         process_split = Gtk.Grid(column_spacing=18, row_spacing=12)
         process_split.set_column_homogeneous(True)
         cpu_proc_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -1576,6 +1557,22 @@ class FreezeWatch(Gtk.Application):
         mem_proc_column.append(self.memory_process_list)
         process_split.attach(mem_proc_column, 1, 0, 1, 1)
         content.append(process_split)
+
+        container_section = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        container_section.append(self._label("容器狀態", "section-title"))
+        self.container_list = Gtk.ListBox()
+        self.container_list.add_css_class("data-list")
+        self.container_list.set_selection_mode(Gtk.SelectionMode.NONE)
+        container_section.append(self.container_list)
+        content.append(container_section)
+
+        event_section = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        event_section.append(self._label("最近事件", "section-title"))
+        self.event_list = Gtk.ListBox()
+        self.event_list.add_css_class("data-list")
+        self.event_list.set_selection_mode(Gtk.SelectionMode.NONE)
+        event_section.append(self.event_list)
+        content.append(event_section)
 
         for key in ("top_processes", "top_memory_processes"):
             self.labels[key] = self._label("—", "muted")
