@@ -1302,6 +1302,11 @@ class FreezeWatch(Gtk.Application):
         self._initial_activation = True
 
     def do_startup(self):
+        # GTK connects to the display once per process. Staying alive without
+        # one would hold the application ID and fail every later activation, so
+        # exit and let systemd retry until the desktop is up.
+        if Gdk.Display.get_default() is None:
+            raise SystemExit("Freeze Watch: no graphical display is available")
         Gtk.Application.do_startup(self)
         self.hold()
         self._install_css()
